@@ -1,8 +1,8 @@
 mock_provider "aws" {}
 
 variables {
-  project_name     = "test"
-  vpc_id           = "vpc-123"
+  project_name      = "test"
+  vpc_id            = "vpc-123"
   allowed_ssh_cidrs = ["203.0.113.25/32"]
 }
 

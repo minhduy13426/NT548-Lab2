@@ -35,8 +35,8 @@ run "public_subnet_cap_public_ip" {
   }
 
   assert {
-    condition     = aws_subnet.public.map_public_ip_on_launch == true
-    error_message = "Public subnet phải tự cấp Public IP"
+    condition     = aws_subnet.public.map_public_ip_on_launch == false
+    error_message = "Public subnet must not automatically assign public IPs"
   }
 
   assert {
