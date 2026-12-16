@@ -1,0 +1,102 @@
+﻿name: Terraform CI/CD - Lab 2
+on:
+  push:
+    branches: [main]
+    paths: ['terraform/**', '.github/workflows/terraform.yml']
+  pull_request:
+    paths: ['terraform/**', '.github/workflows/terraform.yml']
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Plan only, deploy or destroy'
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+permissions:
+  contents: read
+concurrency:
+  group: nt548-lab2-terraform
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test -no-color
+  checkov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install checkov
+      - name: Scan Terraform (report mode)
+        run: |
+          checkov -d terraform --framework terraform --soft-fail -o cli
+          checkov -d terraform --framework terraform --soft-fail -o json > checkov-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkov-results
+          path: checkov-results.json
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [validate, checkov]
+    runs-on: ubuntu-latest
+    environment: aws-lab
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      TF_VAR_allowed_ssh_cidrs: ${{ vars.ALLOWED_SSH_CIDRS }}
+      TF_VAR_public_key_path: ${{ runner.temp }}/nt548-lab2.pub
+      SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Prepare configuration
+        run: |
+          test -n "$STATE_BUCKET"
+          test -n "$TF_VAR_allowed_ssh_cidrs"
+          test -n "$SSH_PUBLIC_KEY"
+          printf '%s\n' "$SSH_PUBLIC_KEY" > "$TF_VAR_public_key_path"
+          aws sts get-caller-identity
+          aws s3api head-bucket --bucket "$STATE_BUCKET"
+      - name: Initialize remote state
+        run: terraform init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="region=$AWS_REGION" -backend-config="key=lab2/terraform.tfstate" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+      - name: Plan
+        run: |
+          if [ "$OPERATION" = destroy ]; then
+            terraform plan -destroy -input=false -no-color -out=tfplan
+          else
+            terraform plan -input=false -no-color -out=tfplan
+          fi
+      - name: Apply saved plan
+        if: inputs.operation == 'apply' || inputs.operation == 'destroy'
+        run: terraform apply -input=false -no-color tfplan
+      - name: Outputs
+        if: inputs.operation == 'apply'
+        run: terraform output -no-color
+

@@ -1,0 +1,13 @@
+# Copy file này thành terraform.tfvars rồi sửa giá trị:
+#   cp terraform.tfvars.example terraform.tfvars
+
+aws_region        = "us-east-1"
+project_name      = "nt548-lab2-tf"
+# IP của bạn: curl -s https://checkip.amazonaws.com
+# Nếu mạng có nhiều IP đi ra (chạy lệnh trên vài lần thấy IP đổi) thì liệt kê hết
+allowed_ssh_cidrs = ["203.0.113.25/32"]
+public_key_path   = "~/.ssh/nt548-lab2.pub"
+instance_type     = "t3.micro"
+
+# availability_zone   = "us-east-1a"
+# private_extra_ports = [80]
