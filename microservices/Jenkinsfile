@@ -44,11 +44,12 @@ pipeline {
                 script {
                     def scanner = tool 'SonarScanner'
 
-                    withSonarQubeEnv('SonarQube') {
+                    withSonarQubeEnv(installationName: 'SonarQube', credentialsId: 'sonarqube-token') {
                         dir('microservices') {
                             withEnv(["SCANNER_HOME=${scanner}"]) {
                                 bat '''
                                     @echo off
+                                    set "SONAR_TOKEN=%SONAR_AUTH_TOKEN%"
                                     "%SCANNER_HOME%\\bin\\sonar-scanner.bat" -Dsonar.host.url=http://localhost:9000
                                 '''
                             }
