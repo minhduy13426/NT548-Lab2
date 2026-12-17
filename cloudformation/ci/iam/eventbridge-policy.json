@@ -1,0 +1,10 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "codepipeline:StartPipelineExecution",
+            "Resource": "arn:aws:codepipeline:ap-southeast-2:504736348157:NT548-Lab2-CloudFormation-Pipeline"
+        }
+    ]
+}

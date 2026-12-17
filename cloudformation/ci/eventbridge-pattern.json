@@ -1,0 +1,12 @@
+{
+    "source": ["aws.codecommit"],
+    "detail-type": ["CodeCommit Repository State Change"],
+    "resources": [
+        "arn:aws:codecommit:ap-southeast-2:504736348157:NT548-Lab2-CloudFormation"
+    ],
+    "detail": {
+        "event": ["referenceCreated", "referenceUpdated"],
+        "referenceType": ["branch"],
+        "referenceName": ["main"]
+    }
+}

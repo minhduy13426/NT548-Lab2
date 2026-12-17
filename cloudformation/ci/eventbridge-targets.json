@@ -1,0 +1,7 @@
+[
+    {
+        "Id": "CodePipelineTarget",
+        "Arn": "arn:aws:codepipeline:ap-southeast-2:504736348157:NT548-Lab2-CloudFormation-Pipeline",
+        "RoleArn": "arn:aws:iam::504736348157:role/NT548-Lab2-EventBridgeRole"
+    }
+]
