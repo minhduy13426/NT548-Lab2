@@ -1,0 +1,32 @@
+{
+  "name": "NT548-Lab2-CloudFormation-Build",
+  "description": "CloudFormation CI with cfn-lint and Taskcat",
+  "source": {
+    "type": "CODEPIPELINE",
+    "buildspec": "buildspec.yml"
+  },
+  "artifacts": {
+    "type": "CODEPIPELINE"
+  },
+  "environment": {
+    "type": "LINUX_CONTAINER",
+    "image": "aws/codebuild/standard:7.0",
+    "computeType": "BUILD_GENERAL1_SMALL",
+    "privilegedMode": false,
+    "environmentVariables": [
+      {
+        "name": "ARTIFACT_BUCKET",
+        "value": "nt548-lab2-artifacts-504736348157-ap-southeast-2",
+        "type": "PLAINTEXT"
+      }
+    ]
+  },
+  "serviceRole": "arn:aws:iam::504736348157:role/NT548-Lab2-CodeBuildRole",
+  "timeoutInMinutes": 60,
+  "queuedTimeoutInMinutes": 30,
+  "logsConfig": {
+    "cloudWatchLogs": {
+      "status": "ENABLED"
+    }
+  }
+}

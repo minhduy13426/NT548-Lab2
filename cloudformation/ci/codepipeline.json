@@ -1,0 +1,103 @@
+{
+  "pipeline": {
+    "name": "NT548-Lab2-CloudFormation-Pipeline",
+    "roleArn": "arn:aws:iam::504736348157:role/NT548-Lab2-CodePipelineRole",
+    "artifactStore": {
+      "type": "S3",
+      "location": "nt548-lab2-artifacts-504736348157-ap-southeast-2"
+    },
+    "pipelineType": "V1",
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "CodeCommit",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "AWS",
+              "provider": "CodeCommit",
+              "version": "1"
+            },
+            "configuration": {
+              "RepositoryName": "NT548-Lab2-CloudFormation",
+              "BranchName": "main",
+              "PollForSourceChanges": "false"
+            },
+            "outputArtifacts": [
+              {"name": "SourceArtifact"}
+            ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "BuildAndTest",
+        "actions": [
+          {
+            "name": "CfnLintAndTaskcat",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "NT548-Lab2-CloudFormation-Build"
+            },
+            "inputArtifacts": [
+              {"name": "SourceArtifact"}
+            ],
+            "outputArtifacts": [
+              {"name": "BuildArtifact"}
+            ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Approval",
+        "actions": [
+          {
+            "name": "ApproveDeployment",
+            "actionTypeId": {
+              "category": "Approval",
+              "owner": "AWS",
+              "provider": "Manual",
+              "version": "1"
+            },
+            "configuration": {
+              "CustomData": "Approve CloudFormation infrastructure deployment"
+            },
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Deploy",
+        "actions": [
+          {
+            "name": "CloudFormationDeploy",
+            "actionTypeId": {
+              "category": "Deploy",
+              "owner": "AWS",
+              "provider": "CloudFormation",
+              "version": "1"
+            },
+            "configuration": {
+              "ActionMode": "CREATE_UPDATE",
+              "StackName": "nt548-lab2-cfn",
+              "TemplatePath": "BuildArtifact::cloudformation/packaged.yaml",
+              "RoleArn": "arn:aws:iam::504736348157:role/NT548-Lab2-CloudFormationRole",
+              "ParameterOverrides": "{\"ProjectName\":\"nt548-lab2-cfn\",\"AvailabilityZone\":\"ap-southeast-2a\",\"AllowedSshCidr\":\"192.0.2.1/32\",\"KeyName\":\"nt548-lab2-cfn-key\",\"InstanceType\":\"t3.micro\"}"
+            },
+            "inputArtifacts": [
+              {"name": "BuildArtifact"}
+            ],
+            "runOrder": 1
+          }
+        ]
+      }
+    ]
+  }
+}
