@@ -1,0 +1,149 @@
+
+pipeline {
+    agent { label 'windows' }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Unit Test & Coverage') {
+            steps {
+                dir('microservices') {
+                    bat '''
+                        @echo off
+                        python -m venv .venv
+                        if errorlevel 1 exit /b 1
+                        .venv\\Scripts\\python.exe -m pip install --no-cache-dir -r frontend/requirements-test.txt -r product/requirements-test.txt -r order/requirements-test.txt
+                        if errorlevel 1 exit /b 1
+                    '''
+
+                    script {
+                        for (svc in ['product', 'order', 'frontend']) {
+                            dir(svc) {
+                                bat '''
+                                    ..\\.venv\\Scripts\\python.exe -m pytest -v --cov=app --cov-report=term --cov-report=xml
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scanner = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        dir('microservices') {
+                            withEnv(["SCANNER_HOME=${scanner}"]) {
+                                bat '''
+                                    @echo off
+                                    "%SCANNER_HOME%\\bin\\sonar-scanner.bat" -Dsonar.host.url=http://localhost:9000
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Release SonarQube Resources') {
+            steps {
+                bat 'docker stop nt548-sonarqube'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('microservices') {
+                    script {
+                        for (svc in ['product', 'order', 'frontend']) {
+                            bat "docker build -t nt548-${svc}:local ${svc}"
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Trivy Security Scan') {
+            steps {
+                script {
+                    for (svc in ['product', 'order', 'frontend']) {
+                        bat "trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format table --output trivy-${svc}.txt nt548-${svc}:local"
+                        bat "type trivy-${svc}.txt"
+                    }
+                }
+            }
+        }
+
+        stage('Start Kubernetes') {
+            steps {
+                bat 'minikube start --driver=docker --cpus=2 --memory=2048 --nodes=1'
+                bat 'kubectl --context=minikube get nodes'
+            }
+        }
+
+        stage('Load Docker Images') {
+            steps {
+                script {
+                    for (svc in ['product', 'order', 'frontend']) {
+                        bat "minikube image load nt548-${svc}:local --overwrite=true"
+                    }
+                }
+            }
+        }
+
+        stage('Kubernetes Deploy') {
+            steps {
+                bat 'kubectl --context=minikube apply -f microservices/k8s/'
+                script {
+                    for (svc in ['product', 'order', 'frontend']) {
+                        bat "kubectl --context=minikube rollout restart deployment/${svc}"
+                        bat "kubectl --context=minikube rollout status deployment/${svc} --timeout=180s"
+                    }
+                }
+                bat 'kubectl --context=minikube get pods,services'
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                bat 'kubectl --context=minikube exec deployment/frontend -- python -c "import urllib.request; print(urllib.request.urlopen(\'http://localhost:5000/health\').read().decode())"'
+                bat 'kubectl --context=minikube exec deployment/frontend -- python -c "import urllib.request; print(urllib.request.urlopen(\'http://localhost:5000/api/products\').read().decode())"'
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'trivy-*.txt,microservices/**/coverage.xml', allowEmptyArchive: true
+        }
+
+        success {
+            echo 'CI/CD PIPELINE SUCCESS'
+        }
+
+        failure {
+            echo 'CI/CD PIPELINE FAILED - CHECK CONSOLE OUTPUT'
+        }
+    }
+}
