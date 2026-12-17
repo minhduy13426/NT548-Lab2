@@ -22,6 +22,17 @@
         "arn:aws:s3:::nt548-lab2-artifacts-504736348157-ap-southeast-2",
         "arn:aws:s3:::nt548-lab2-artifacts-504736348157-ap-southeast-2/*"
       ]
+    },
+    {
+      "Sid": "PassRoleForNestedStacks",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::504736348157:role/NT548-Lab2-CloudFormationRole",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "cloudformation.amazonaws.com"
+        }
+      }
     }
   ]
 }
