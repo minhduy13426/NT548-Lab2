@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "NT548 Lab1 - Root stack: combines nested-stack modules VPC, NAT, Route Tables, Security Groups, EC2"
+Description: "NT548 Lab2 - Root stack: combines nested-stack modules VPC, NAT, Route Tables, Security Groups, EC2"
 
 Metadata:
   AWS::CloudFormation::Interface:
@@ -12,7 +12,7 @@ Metadata:
 Parameters:
   ProjectName:
     Type: String
-    Default: nt548-lab1-cfn
+    Default: nt548-lab2-cfn
   VpcCidr:
     Type: String
     Default: 10.1.0.0/16
