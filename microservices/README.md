@@ -1,0 +1,2 @@
+# NT548 Lab 2 - Question 3
+Three Flask services: frontend, product and order. Product and order data are demo-only; orders are not persisted and there is no inventory validation. Run tests separately per service to avoid identical Python module names. Docker images use port 5000. Kubernetes manifests use local images, which must be loaded into Minikube before deployment. Jenkins integration is the next step; no credentials are included.

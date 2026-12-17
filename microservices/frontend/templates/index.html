@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>NT548 Lab 2 Shop</title>
+<h1>NT548 Microservices Shop</h1><p>Product Service and Order Service</p>
+<ul id="products"></ul><label>Product ID <input id="product" type="number" min="1" value="1"></label>
+<label>Quantity <input id="quantity" type="number" min="1" value="1"></label>
+<button id="submit">Create demo order</button><pre id="result"></pre>
+<script>
+const result = document.getElementById('result');
+fetch('/api/products').then(r => {if (!r.ok) throw Error('Product service unavailable'); return r.json();}).then(items => items.forEach(p => {const li=document.createElement('li'); li.textContent=`${p.id}: ${p.name} - $${p.price}`; document.getElementById('products').append(li);})).catch(e => result.textContent=e.message);
+document.getElementById('submit').onclick=async()=>{try{const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:Number(document.getElementById('product').value),quantity:Number(document.getElementById('quantity').value)})});result.textContent=JSON.stringify(await r.json(),null,2);}catch(e){result.textContent=e.message;}};
+</script></html>
