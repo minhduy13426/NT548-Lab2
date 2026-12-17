@@ -8,7 +8,10 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:aws:logs:ap-southeast-2:504736348157:log-group:/aws/codebuild/NT548-Lab2-*"
+      "Resource": [
+        "arn:aws:logs:ap-southeast-2:504736348157:log-group:/aws/codebuild/NT548-Lab2-*",
+        "arn:aws:logs:ap-southeast-2:504736348157:log-group:/aws/codebuild/NT548-Lab2-*:*"
+      ]
     },
     {
       "Effect": "Allow",
