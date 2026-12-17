@@ -1,0 +1,18 @@
+project:
+  name: nt548-lab2
+  regions:
+    - ap-southeast-2
+  s3_bucket: nt548-lab2-artifacts-504736348157-ap-southeast-2
+tests:
+  infrastructure:
+    template: cloudformation/packaged.yaml
+    parameters:
+      ProjectName: nt548-lab2-test
+      VpcCidr: 10.1.0.0/16
+      PublicSubnetCidr: 10.1.1.0/24
+      PrivateSubnetCidr: 10.1.2.0/24
+      AvailabilityZone: ap-southeast-2a
+      AllowedSshCidr: 192.0.2.1/32
+      AllowedSshCidr2: ""
+      KeyName: nt548-lab2-cfn-key
+      InstanceType: t3.micro

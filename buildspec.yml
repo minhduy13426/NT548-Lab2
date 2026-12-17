@@ -1,0 +1,35 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - echo "===== INSTALL CI TOOLS ====="
+      - python -m pip install -r cloudformation/requirements-ci.txt
+      - cfn-lint --version
+      - taskcat --version
+
+  pre_build:
+    commands:
+      - echo "===== CLOUDFORMATION LINT ====="
+      - cfn-lint -r ap-southeast-2 -i W3002 -t cloudformation/main.yaml cloudformation/modules/*.yaml
+      - echo "CFN LINT PASSED"
+
+  build:
+    commands:
+      - echo "===== PACKAGE CLOUDFORMATION ====="
+      - aws cloudformation package --template-file cloudformation/main.yaml --s3-bucket "$ARTIFACT_BUCKET" --s3-prefix templates --output-template-file cloudformation/packaged.yaml
+      - echo "===== TASKCAT TEST ====="
+      - taskcat test run --output-directory taskcat_outputs
+      - echo "TASKCAT TEST PASSED"
+
+  post_build:
+    commands:
+      - echo "===== BUILD FINISHED ====="
+
+artifacts:
+  files:
+    - cloudformation/packaged.yaml
+    - taskcat_outputs/**/*
+  discard-paths: no
